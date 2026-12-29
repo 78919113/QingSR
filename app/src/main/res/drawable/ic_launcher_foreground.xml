@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 放大镜 + 镜片里的太阳：超分放大 + 小晴 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 太阳光芒 -->
+    <path
+        android:pathData="M50,32 v-5 M50,68 v5 M32,50 h-5 M68,50 h5 M37.3,37.3 l-3.5,-3.5 M62.7,62.7 l3.5,3.5 M62.7,37.3 l3.5,-3.5 M37.3,62.7 l-3.5,3.5"
+        android:strokeColor="#FFD54F"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <!-- 太阳 -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M50,41 a9,9 0 1,0 0.01,0 z" />
+    <!-- 放大镜镜圈 -->
+    <path
+        android:pathData="M50,27 a23,23 0 1,0 0.01,0 z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:fillColor="#00000000" />
+    <!-- 放大镜手柄 -->
+    <path
+        android:pathData="M66,66 L83,83"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round" />
+</vector>
