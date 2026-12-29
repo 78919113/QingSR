@@ -1,0 +1,22 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ONNX 模型体积大（合计约 90MB），不进 git；CI 与本地都用 fetch_models.sh 拉取并校验。
+# 本地工作副本里模型文件照常存在，只是不被 git 跟踪。
+app/src/main/assets/models/*.onnx
+
+# 签名密钥绝不入库
+*.jks
+*.keystore
+keystore.properties
+
+# 系统杂项
+.DS_Store
