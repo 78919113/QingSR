@@ -2,9 +2,8 @@ package com.qingsr.app
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import javax.imageio.ImageIO
+import java.util.zip.InflaterInputStream
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -103,13 +102,50 @@ class SuperResolutionTest {
             writer.finish()
         }
 
-        val decoded = ImageIO.read(ByteArrayInputStream(bytes.toByteArray()))
-        assertNotNull(decoded)
-        assertEquals(width, decoded.width)
-        assertEquals(height, decoded.height)
+        // Android 单测 classpath 没有 javax.imageio，手动解析 PNG：
+        // 校验签名与 IHDR 尺寸，拼接 IDAT 后 zlib 解压，按 filter=0 的 RGBA 行还原像素。
+        val png = bytes.toByteArray()
+        val signature = byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10)
+        assertTrue(png.copyOfRange(0, 8).contentEquals(signature))
+
+        fun intAt(offset: Int): Int =
+            ((png[offset].toInt() and 0xFF) shl 24) or
+                ((png[offset + 1].toInt() and 0xFF) shl 16) or
+                ((png[offset + 2].toInt() and 0xFF) shl 8) or
+                (png[offset + 3].toInt() and 0xFF)
+
+        val idat = ByteArrayOutputStream()
+        var pos = 8
+        var sawIend = false
+        while (pos + 8 <= png.size) {
+            val length = intAt(pos)
+            val type = String(png, pos + 4, 4, Charsets.US_ASCII)
+            when (type) {
+                "IHDR" -> {
+                    assertEquals(width, intAt(pos + 8))
+                    assertEquals(height, intAt(pos + 12))
+                    assertEquals(8, png[pos + 16].toInt()) // bit depth
+                    assertEquals(6, png[pos + 17].toInt()) // RGBA
+                }
+                "IDAT" -> idat.write(png, pos + 8, length)
+                "IEND" -> sawIend = true
+            }
+            pos += 12 + length // 长度字段 + 类型 + 数据 + CRC
+        }
+        assertTrue(sawIend)
+
+        val raw = InflaterInputStream(ByteArrayInputStream(idat.toByteArray())).readBytes()
+        val stride = 1 + width * 4
+        assertEquals(stride * height, raw.size)
         for (y in 0 until height) {
+            assertEquals(0, raw[y * stride].toInt()) // 每行 filter 类型为 0
             for (x in 0 until width) {
-                assertEquals(source[y * width + x], decoded.getRGB(x, y))
+                val p = y * stride + 1 + x * 4
+                val r = raw[p].toInt() and 0xFF
+                val g = raw[p + 1].toInt() and 0xFF
+                val b = raw[p + 2].toInt() and 0xFF
+                val a = raw[p + 3].toInt() and 0xFF
+                assertEquals(source[y * width + x], (a shl 24) or (r shl 16) or (g shl 8) or b)
             }
         }
     }
